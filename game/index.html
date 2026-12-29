@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aurora Curling — Championship on Ice</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --ink:#eaf4ff; --muted:#9db8d6; --gold:#f5c451; --red:#e63950; --blue:#2f7fe0;
+    --panel:rgba(13,32,58,.72); --line:rgba(160,200,240,.22);
+  }
+  html,body{ min-height:100%; }
+  body{
+    font-family:"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 18% -8%, rgba(64,196,255,.30), transparent 60%),
+      radial-gradient(900px 500px at 88% -10%, rgba(120,90,255,.28), transparent 60%),
+      radial-gradient(700px 420px at 55% 115%, rgba(20,220,190,.16), transparent 60%),
+      linear-gradient(160deg,#061224 0%,#0a1e3d 45%,#071830 100%);
+    padding:18px 14px 26px;
+    overflow-x:hidden;
+  }
+  .aurora{ position:fixed; inset:-20% -10% auto -10%; height:340px; pointer-events:none; opacity:.5;
+    background:linear-gradient(100deg,transparent 5%,rgba(60,255,190,.20) 30%,rgba(80,160,255,.22) 52%,rgba(190,110,255,.16) 72%,transparent 95%);
+    filter:blur(38px); transform:rotate(-4deg); }
+  .wrap{ max-width:1240px; margin:0 auto; position:relative; }
+  header{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .logo{ width:58px; height:58px; border-radius:50%; flex:0 0 auto; position:relative;
+    background:radial-gradient(circle at 34% 30%, #ffffff 0 12%, #cfe3f5 30%, #7d99b5 62%, #42586e 100%);
+    box-shadow:0 10px 24px rgba(0,0,0,.45), inset 0 -8px 14px rgba(20,40,70,.35); }
+  .logo::before{ content:""; position:absolute; inset:16px; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #ff8fa0, var(--red) 55%, #9c1630); }
+  .logo::after{ content:""; position:absolute; left:50%; top:7px; width:26px; height:9px; margin-left:-13px;
+    border-radius:6px; background:linear-gradient(#ffe9a8,var(--gold)); box-shadow:0 2px 5px rgba(0,0,0,.35); }
+  h1{ font-size:34px; letter-spacing:.5px; line-height:1.05;
+    background:linear-gradient(92deg,#ffffff,#a9dcff 55%,#7ef0c9); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tagline{ color:var(--muted); font-size:14px; margin-top:3px; }
+  .tagline b{ color:var(--gold); font-weight:600; }
+  .head-btns{ display:flex; gap:9px; }
+  button{ font:inherit; cursor:pointer; border:1px solid var(--line); color:var(--ink);
+    background:linear-gradient(180deg,rgba(70,130,200,.35),rgba(25,60,110,.35));
+    padding:9px 16px; border-radius:999px; font-size:14px; transition:.15s; }
+  button:hover{ transform:translateY(-1px); border-color:rgba(170,215,255,.55); }
+  button.primary{ background:linear-gradient(180deg,#ffd873,#f0a92e); color:#3a2600; font-weight:700; border-color:#ffe2a0; }
+  button:disabled{ opacity:.45; cursor:default; transform:none; }
+
+  .layout{ display:grid; grid-template-columns:232px 1fr 232px; gap:14px; align-items:stretch; }
+  @media (max-width:1020px){ .layout{ grid-template-columns:1fr; } }
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px;
+    backdrop-filter:blur(10px); box-shadow:0 18px 40px rgba(0,0,0,.35); }
+  .panel h2{ font-size:12px; letter-spacing:2.2px; color:var(--muted); text-transform:uppercase; margin-bottom:12px; }
+  .score-row{ display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px;
+    background:rgba(255,255,255,.045); margin-bottom:9px; border:1px solid transparent; }
+  .score-row.turn{ border-color:rgba(245,196,81,.65); box-shadow:0 0 0 1px rgba(245,196,81,.25), 0 6px 18px rgba(0,0,0,.3); }
+  .who{ display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px; }
+  .dot{ width:18px; height:18px; border-radius:50%; box-shadow:inset 0 -3px 6px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.4); }
+  .dot.red{ background:radial-gradient(circle at 35% 30%,#ffb3bf,var(--red) 60%,#8f1229); }
+  .dot.blue{ background:radial-gradient(circle at 35% 30%,#bfe0ff,var(--blue) 60%,#144a8a); }
+  .pts{ font-size:30px; font-weight:800; line-height:1; }
+  .ends{ display:flex; gap:6px; margin:4px 0 12px; }
+  .end-chip{ flex:1; text-align:center; font-size:12px; color:var(--muted); padding:6px 0; border-radius:8px;
+    background:rgba(255,255,255,.05); border:1px solid var(--line); }
+  .end-chip.now{ color:#3a2600; background:linear-gradient(180deg,#ffd873,#f0a92e); font-weight:700; border-color:#ffe2a0; }
+  .end-chip.done{ color:var(--ink); }
+  .stones-left{ display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); margin:7px 2px; }
+  .pips{ display:flex; gap:4px; }
+  .pip{ width:13px; height:13px; border-radius:50%; opacity:.18; box-shadow:inset 0 -2px 4px rgba(0,0,0,.4); }
+  .pip.on{ opacity:1; }
+  .pip.red{ background:radial-gradient(circle at 35% 30%,#ffb3bf,var(--red) 60%,#8f1229); }
+  .pip.blue{ background:radial-gradient(circle at 35% 30%,#bfe0ff,var(--blue) 60%,#144a8a); }
+  #status{ margin-top:12px; font-size:14px; line-height:1.5; min-height:44px; color:#d8ecff; }
+  #status b{ color:var(--gold); }
+
+  .rink-card{ padding:12px; }
+  canvas{ display:block; width:100%; height:auto; border-radius:14px; cursor:crosshair;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.25), 0 14px 34px rgba(0,0,0,.4); touch-action:none; }
+  .controls{ display:grid; grid-template-columns:1fr 1fr auto; gap:14px; align-items:end; margin-top:12px; }
+  @media (max-width:640px){ .controls{ grid-template-columns:1fr; } }
+  .ctl label{ display:flex; justify-content:space-between; font-size:12px; letter-spacing:1.6px;
+    text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
+  .ctl label output{ color:var(--gold); font-weight:700; letter-spacing:0; }
+  .meter{ height:16px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid var(--line); overflow:hidden; position:relative; }
+  .meter::after{ content:""; position:absolute; left:34%; top:0; bottom:0; width:3px; margin-left:-1px;
+    background:var(--gold); box-shadow:0 0 6px rgba(245,196,81,.9); }
+  #powerFill{ height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#39d98a,#f5c451 62%,#e63950); transition:width .03s linear; }
+  input[type=range]{ width:100%; accent-color:var(--gold); height:22px; cursor:pointer; }
+  .spin-scale{ display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:-2px; }
+  #sweepBtn{ padding:12px 20px; font-weight:700; }
+  #sweepBtn.sweeping{ background:linear-gradient(180deg,#7ef0c9,#1fae82); color:#04301f; }
+
+  .how{ font-size:13.5px; line-height:1.65; color:#cfe4fa; }
+  .how li{ margin:0 0 9px 17px; }
+  .how b{ color:#fff; }
+  kbd{ background:rgba(255,255,255,.12); border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:5px; padding:0 6px; font-family:inherit; font-size:12px; }
+  .legend{ margin-top:12px; border-top:1px dashed var(--line); padding-top:11px; font-size:12.5px; color:var(--muted); line-height:1.7; }
+  footer{ text-align:center; color:#6f8db1; font-size:12.5px; margin-top:16px; }
+  .banner{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; z-index:5;
+    background:rgba(4,14,30,.45); border-radius:18px; }
+  .banner.show{ display:flex; }
+  .banner-card{ text-align:center; background:rgba(10,28,54,.92); border:1px solid rgba(245,196,81,.5);
+    border-radius:20px; padding:30px 44px; box-shadow:0 30px 70px rgba(0,0,0,.55); animation:pop .35s ease; }
+  @keyframes pop{ from{ transform:scale(.88); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .banner-card .big{ font-size:38px; font-weight:800; margin-bottom:6px;
+    background:linear-gradient(92deg,#fff,#ffd873); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .banner-card p{ color:var(--muted); margin-bottom:18px; font-size:15px; }
+  .rink-wrap{ position:relative; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>AURORA CURLING</h1>
+        <div class="tagline">Championship on ice — out-draw, out-curl &amp; out-smart the AI. <b>3 ends · 4 stones each</b></div>
+      </div>
+    </div>
+    <div class="head-btns">
+      <button id="soundBtn" type="button">🔊 Sound on</button>
+      <button id="restartBtn" type="button" class="primary">↻ New match</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel">
+      <h2>Scoreboard</h2>
+      <div class="score-row" id="rowYou">
+        <div class="who"><span class="dot red"></span>You</div><div class="pts" id="scoreYou">0</div>
+      </div>
+      <div class="score-row" id="rowAi">
+        <div class="who"><span class="dot blue"></span>Aurora AI</div><div class="pts" id="scoreAi">0</div>
+      </div>
+      <div class="ends" id="endChips"></div>
+      <div class="stones-left"><span>🔨 Hammer (last stone)</span><b id="hammerWho">Aurora AI</b></div>
+      <div class="stones-left"><span>Your stones</span><span class="pips" id="pipsYou"></span></div>
+      <div class="stones-left"><span>AI stones</span><span class="pips" id="pipsAi"></span></div>
+      <div id="status">Move the mouse to aim, then <b>hold &amp; release</b> to throw your first stone.</div>
+    </aside>
+
+    <section class="panel rink-card">
+      <div class="rink-wrap">
+        <canvas id="game" width="980" height="560" aria-label="Curling rink"></canvas>
+        <div class="banner" id="banner">
+          <div class="banner-card">
+            <div class="big" id="bannerTitle">End complete</div>
+            <p id="bannerText"></p>
+            <button id="bannerBtn" type="button" class="primary">Continue</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <label>Throw power <output id="powerOut">0%</output></label>
+          <div class="meter"><div id="powerFill"></div></div>
+        </div>
+        <div class="ctl">
+          <label>Curl (spin) <output id="spinOut">Straight</output></label>
+          <input type="range" id="spin" min="-100" max="100" value="0" step="5">
+          <div class="spin-scale"><span>◀ curls up</span><span>straight</span><span>curls down ▶</span></div>
+        </div>
+        <button id="sweepBtn" type="button">🧹 Sweep! <small>(hold S)</small></button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>How to play</h2>
+      <ol class="how">
+        <li><b>Aim</b> with the mouse — the dotted line previews your stone's path, curl included.</li>
+        <li><b>Hold</b> mouse or <kbd>Space</kbd> to charge power, <b>release</b> to throw. The gold zone on the meter is house weight.</li>
+        <li><b>Curl:</b> set spin with the slider or <kbd>A</kbd>/<kbd>D</kbd> to bend the stone around guards.</li>
+        <li><b>Sweep</b> (hold <kbd>S</kbd>) while your stone slides to make it travel farther and straighter.</li>
+        <li><b>Score:</b> after all 8 stones, only the team closest to the button scores — 1 point per stone beating the opponent's best.</li>
+      </ol>
+      <div class="legend">
+        🔴 You throw red · 🔵 AI throws blue<br>
+        Knock rival stones out of the house, guard your own, and steal the end.<br>
+        Highest total after 3 ends wins the Aurora Cup. 🏆
+      </div>
+    </aside>
+  </div>
+  <footer>A single-file HTML5 game — works fully offline. Real friction, elastic stone collisions, curl physics &amp; sweeping.</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= Aurora Curling =================
+   Original single-file curling game.
+   Physics: ice friction, spin-induced curl, elastic
+   stone-stone collisions, wall rebounds, sweeping.   */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+
+/* Rink geometry (canvas coordinates) */
+const RINK = { x:46, y:44, w:888, h:472 };
+const HOUSE = { x:792, y:H/2, r:112 };          // target rings
+const BUTTON = { x:HOUSE.x, y:HOUSE.y };
+const LAUNCH = { x:150, y:H/2 };                // hack / release point
+const STONE_R = 17;
+const FRICTION = 68;                            // px/s^2 deceleration
+const STONES_PER_END = 4, TOTAL_ENDS = 3;
+
+const TEAM = {
+  you:{ name:"You",       main:"#e63950", dark:"#8f1229", light:"#ffb3bf" },
+  ai: { name:"Aurora AI", main:"#2f7fe0", dark:"#144a8a", light:"#bfe0ff" }
+};
+
+let stones = [];          // {x,y,vx,vy,team,spin,active,angle}
+let particles = [];
+let state = "aim";        // aim | charging | sliding | aiwait | banner
+let turn = "you";         // whose throw
+let thrown = { you:0, ai:0 };
+let score = { you:0, ai:0 };
+let endScores = [];
+let end = 1;
+let firstThrower = "you";
+let aimAngle = 0;
+let power = 0, powerDir = 1;
+let spin = 0;             // -1..1
+let sweeping = false;
+let aiTimer = 0;
+let mouse = { x:LAUNCH.x+300, y:LAUNCH.y };
+let soundOn = true, audioCtx = null;
+let lastTime = performance.now();
+let shake = 0;
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const statusEl = $("status"), powerFill = $("powerFill"), powerOut = $("powerOut");
+const spinInput = $("spin"), spinOut = $("spinOut"), sweepBtn = $("sweepBtn");
+
+function setStatus(html){ statusEl.innerHTML = html; }
+
+function refreshHud(){
+  $("scoreYou").textContent = score.you;
+  $("scoreAi").textContent = score.ai;
+  $("rowYou").classList.toggle("turn", turn==="you" && state!=="banner");
+  $("rowAi").classList.toggle("turn", turn==="ai" && state!=="banner");
+  const chips = $("endChips"); chips.innerHTML = "";
+  for(let i=1;i<=TOTAL_ENDS;i++){
+    const d = document.createElement("div");
+    d.className = "end-chip" + (i===end && state!=="banner" ? " now" : i<end || endScores[i-1] ? " done" : "");
+    const s = endScores[i-1];
+    d.textContent = s ? ("E"+i+"  "+s.you+"–"+s.ai) : ("End "+i);
+    chips.appendChild(d);
+  }
+  const mkPips = (el, team) => {
+    el.innerHTML = "";
+    for(let i=0;i<STONES_PER_END;i++){
+      const p = document.createElement("span");
+      p.className = "pip " + (team==="you"?"red":"blue") + (i < STONES_PER_END-thrown[team] ? " on" : "");
+      el.appendChild(p);
+    }
+  };
+  mkPips($("pipsYou"),"you"); mkPips($("pipsAi"),"ai");
+  // Hammer = last stone of the end: the team that did not throw first.
+  $("hammerWho").textContent = firstThrower === "you" ? "Aurora AI" : "You";
+}
+
+function spinLabel(){
+  const v = Math.round(spin*100);
+  spinOut.textContent = v===0 ? "Straight" : (v<0 ? "Up "+(-v)+"%" : "Down "+v+"%");
+}
+spinInput.addEventListener("input", () => { spin = spinInput.value/100; spinLabel(); });
+
+/* ---------- Sound (tiny WebAudio synth, no assets) ---------- */
+function beep(freq, dur, type, gain){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain||0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){ /* audio unavailable — stay silent */ }
+}
+$("soundBtn").addEventListener("click", e => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+});
+
+/* ---------- Game flow ---------- */
+function resetEnd(){
+  stones = []; particles = [];
+  thrown = { you:0, ai:0 };
+  turn = firstThrower;
+  power = 0; state = turn==="you" ? "aim" : "aiwait"; aiTimer = 1.1;
+  $("banner").classList.remove("show");
+  setStatus(turn==="you"
+    ? "End "+end+" — your throw. Aim with the mouse, <b>hold &amp; release</b> to deliver."
+    : "End "+end+" — Aurora AI throws first. Watch its line…");
+  refreshHud();
+}
+function newMatch(){
+  score = { you:0, ai:0 }; endScores = []; end = 1; firstThrower = "you";
+  resetEnd();
+}
+$("restartBtn").addEventListener("click", newMatch);
+
+function throwStone(team, angle, pwr, spn){
+  const speed = 180 + pwr*3.4;                  // 180..520 px/s; ~34% = house weight
+  stones.push({
+    x:LAUNCH.x, y:LAUNCH.y,
+    vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
+    team:team, spin:spn, active:true, angle:Math.random()*Math.PI*2
+  });
+  thrown[team]++;
+  state = "sliding";
+  beep(180, .18, "triangle", .05);
+  setStatus(team==="you"
+    ? "Stone away! Hold <kbd>S</kbd> or the Sweep button to stretch it farther."
+    : "Aurora AI delivers…");
+  refreshHud();
+}
+
+function allStopped(){
+  return stones.every(s => !s.active || Math.hypot(s.vx,s.vy) < 1);
+}
+
+function nextTurn(){
+  const totalThrown = thrown.you + thrown.ai;
+  if(totalThrown >= STONES_PER_END*2){ finishEnd(); return; }
+  turn = (turn==="you") ? "ai" : "you";
+  power = 0;
+  if(turn==="ai"){ state="aiwait"; aiTimer = 1.15; setStatus("Aurora AI is reading the ice…"); }
+  else { state="aim"; setStatus("Your throw — <b>"+(STONES_PER_END-thrown.you)+"</b> stone(s) left this end."); }
+  refreshHud();
+}
+
+function scoreEnd(){
+  const inHouse = stones.filter(s => s.active &&
+    Math.hypot(s.x-BUTTON.x, s.y-BUTTON.y) <= HOUSE.r + STONE_R*0.4)
+    .map(s => ({ team:s.team, d:Math.hypot(s.x-BUTTON.x, s.y-BUTTON.y) }))
+    .sort((a,b)=>a.d-b.d);
+  if(!inHouse.length) return { you:0, ai:0, winner:null };
+  const winner = inHouse[0].team;
+  const rivalBest = (inHouse.find(s=>s.team!==winner) || {d:Infinity}).d;
+  const pts = inHouse.filter(s=>s.team===winner && s.d<rivalBest).length;
+  const r = { you:0, ai:0, winner:winner };
+  r[winner] = pts;
+  return r;
+}
+
+function finishEnd(){
+  const r = scoreEnd();
+  score.you += r.you; score.ai += r.ai;
+  endScores[end-1] = { you:r.you, ai:r.ai };
+  state = "banner";
+  const matchOver = end >= TOTAL_ENDS;
+  let title, text, btn;
+  if(matchOver){
+    if(score.you > score.ai){ title = "🏆 You win the Aurora Cup!"; }
+    else if(score.ai > score.you){ title = "Aurora AI takes the cup"; }
+    else { title = "🤝 A dead-heat draw!"; }
+    text = "Final score — You "+score.you+" · "+score.ai+" Aurora AI. " +
+      (score.you>=score.ai ? "Champion's touch on the ice." : "Rematch? The ice is still fresh.");
+    btn = "Play again";
+    if(score.you > score.ai) beep(880,.5,"triangle",.09);
+  } else {
+    title = r.winner ? (r.winner==="you" ? "🎯 You score "+r.you+"!" : "AI scores "+r.ai)
+                     : "Blank end — no score";
+    text = "After end "+end+": You "+score.you+" · "+score.ai+" Aurora AI. " +
+           (r.winner==="you" ? "Beautiful draw weight." : r.winner==="ai" ? "Shake it off — next end is yours." : "Nobody home in the house.");
+    btn = "Start end "+(end+1);
+  }
+  $("bannerTitle").textContent = title;
+  $("bannerText").textContent = text;
+  $("bannerBtn").textContent = btn;
+  $("banner").classList.add("show");
+  setStatus(matchOver ? "Match complete." : "End "+end+" complete.");
+  refreshHud();
+  $("bannerBtn").onclick = () => {
+    if(matchOver){ newMatch(); return; }
+    end++;
+    firstThrower = firstThrower==="you" ? "ai" : "you";  // alternate the hammer
+    resetEnd();
+  };
+}
+
+/* ---------- AI ---------- */
+function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)/1.5; } // ~N(0, .4)
+
+function aiThrow(){
+  // Pick a target: knock out your best stone if it sits in the house,
+  // otherwise draw to a spot near the button (slightly guarded).
+  const yours = stones.filter(s=>s.active && s.team==="you")
+    .map(s=>({s:s, d:Math.hypot(s.x-BUTTON.x,s.y-BUTTON.y)}))
+    .sort((a,b)=>a.d-b.d);
+  let tx = BUTTON.x + gauss()*26, ty = BUTTON.y + gauss()*34, takeout = false;
+  if(yours.length && yours[0].d < HOUSE.r*0.95 && Math.random() < 0.72){
+    tx = yours[0].s.x; ty = yours[0].s.y; takeout = true;
+  }
+  const dx = tx-LAUNCH.x, dy = ty-LAUNCH.y;
+  const dist = Math.hypot(dx,dy);
+  const spn = (Math.random()*1.4-0.7);
+  // Compensate curl drift so the stone bends onto the target.
+  const drift = spn * 46;
+  const angle = Math.atan2(dy-drift, dx) + gauss()*0.02;
+  let speed = Math.sqrt(2*FRICTION*dist) * (takeout ? 1.16 : 1.0);
+  speed *= 1 + gauss()*0.045;                    // human-ish weight error
+  const pwr = Math.max(4, Math.min(100, (speed-180)/3.4));
+  throwStone("ai", angle, pwr, spn);
+}
+
+/* ---------- Physics ---------- */
+function stepPhysics(dt){
+  const sub = 4, h = dt/sub;
+  for(let k=0;k<sub;k++){
+    for(const s of stones){
+      if(!s.active) continue;
+      const sp = Math.hypot(s.vx,s.vy);
+      if(sp > 0){
+        const fr = (sweeping && s.team==="you" && state==="sliding") ? FRICTION*0.42 : FRICTION;
+        const dec = Math.min(sp, fr*h);
+        s.vx -= s.vx/sp*dec; s.vy -= s.vy/sp*dec;
+        // Curl: lateral acceleration, stronger as the stone slows.
+        const curlAcc = s.spin * 30 * Math.min(1, 260/Math.max(sp,60));
+        const px = -s.vy/Math.max(sp,1), py = s.vx/Math.max(sp,1);
+        s.vx += px*curlAcc*h; s.vy += py*curlAcc*h;
+        s.angle += s.spin * h * 2.2;
+      }
+      s.x += s.vx*h; s.y += s.vy*h;
+      // Side walls rebound; ends of the sheet are out of play.
+      if(s.y < RINK.y+STONE_R){ s.y = RINK.y+STONE_R; s.vy = Math.abs(s.vy)*0.55; }
+      if(s.y > RINK.y+RINK.h-STONE_R){ s.y = RINK.y+RINK.h-STONE_R; s.vy = -Math.abs(s.vy)*0.55; }
+      if(s.x > RINK.x+RINK.w+STONE_R || s.x < RINK.x-STONE_R){ s.active=false; s.vx=s.vy=0; }
+    }
+    // Elastic stone-stone collisions (equal mass).
+    for(let i=0;i<stones.length;i++) for(let j=i+1;j<stones.length;j++){
+      const a = stones[i], b = stones[j];
+      if(!a.active || !b.active) continue;
+      let dx = b.x-a.x, dy = b.y-a.y;
+      let d = Math.hypot(dx,dy), min = STONE_R*2;
+      if(d > 0 && d < min){
+        dx/=d; dy/=d;
+        const overlap = (min-d)/2;
+        a.x -= dx*overlap; a.y -= dy*overlap;
+        b.x += dx*overlap; b.y += dy*overlap;
+        const rel = (a.vx-b.vx)*dx + (a.vy-b.vy)*dy;
+        if(rel > 0){
+          const imp = rel*0.94;                  // slight energy loss
+          a.vx -= imp*dx; a.vy -= imp*dy;
+          b.vx += imp*dx; b.vy += imp*dy;
+          b.spin += a.spin*0.25;
+          if(rel > 55){ shake = Math.min(5, rel/60); beep(240+rel*1.4,.07,"square",.045); spawnSparks((a.x+b.x)/2,(a.y+b.y)/2,10); }
+        }
+      }
+    }
+  }
+  for(const s of stones){
+    if(s.active && Math.hypot(s.vx,s.vy) < 4){ s.vx = 0; s.vy = 0; }
+  }
+}
+
+function spawnSparks(x,y,n){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, v = 40+Math.random()*130;
+    particles.push({ x:x, y:y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.45+Math.random()*.3, r:1.5+Math.random()*2.4 });
+  }
+}
+function stepParticles(dt){
+  for(const p of particles){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.92; p.vy*=0.92; p.life-=dt; }
+  particles = particles.filter(p=>p.life>0);
+  if(sweeping && state==="sliding"){
+    const s = stones[stones.length-1];
+    if(s && s.active && Math.hypot(s.vx,s.vy)>30)
+      spawnSparks(s.x-STONE_R, s.y+(Math.random()*24-12), 2);
+  }
+}
+
+/* ---------- Drawing ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+function drawRink(){
+  // Ice sheet with a soft vertical sheen
+  const g = ctx.createLinearGradient(0,RINK.y,0,RINK.y+RINK.h);
+  g.addColorStop(0,"#eaf6ff"); g.addColorStop(.45,"#d6ecfd"); g.addColorStop(1,"#bcdcf7");
+  roundRect(RINK.x-14,RINK.y-14,RINK.w+28,RINK.h+28,22);
+  ctx.fillStyle = "#8fb8dd"; ctx.fill();
+  roundRect(RINK.x,RINK.y,RINK.w,RINK.h,14);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); roundRect(RINK.x,RINK.y,RINK.w,RINK.h,14); ctx.clip();
+
+  // Pebble texture (deterministic pseudo-random dots)
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  let seed = 42;
+  const rnd = () => { seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  for(let i=0;i<420;i++){ ctx.fillRect(RINK.x+rnd()*RINK.w, RINK.y+rnd()*RINK.h, 2, 2); }
+  // Skate scratches
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
+  for(let i=0;i<26;i++){
+    const y = RINK.y+rnd()*RINK.h, x = RINK.x+rnd()*RINK.w*0.7;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+90+rnd()*180, y+(rnd()*16-8)); ctx.stroke();
+  }
+  // Centre line + hog lines
+  ctx.strokeStyle = "rgba(47,127,224,.4)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(RINK.x,H/2); ctx.lineTo(RINK.x+RINK.w,H/2); ctx.stroke();
+  ctx.strokeStyle = "rgba(230,57,80,.55)"; ctx.lineWidth = 5;
+  [300, HOUSE.x-HOUSE.r-58].forEach(x=>{
+    ctx.beginPath(); ctx.moveTo(x,RINK.y); ctx.lineTo(x,RINK.y+RINK.h); ctx.stroke();
+  });
+  // Hack (launch) marker
+  ctx.fillStyle = "#33506e";
+  roundRect(LAUNCH.x-26, LAUNCH.y-5, 34, 10, 5); ctx.fill();
+
+  // The house: blue / white / red / white rings + button
+  const rings = [ [HOUSE.r,"#2f7fe0"], [HOUSE.r*0.74,"#ffffff"], [HOUSE.r*0.48,"#e63950"], [HOUSE.r*0.24,"#ffffff"] ];
+  for(const [r,c] of rings){
+    ctx.beginPath(); ctx.arc(HOUSE.x,HOUSE.y,r,0,Math.PI*2);
+    ctx.fillStyle = c; ctx.fill();
+    ctx.strokeStyle = "rgba(30,60,100,.25)"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,7,0,Math.PI*2);
+  ctx.fillStyle = "#14365e"; ctx.fill();
+  // Tee line through the house
+  ctx.strokeStyle = "rgba(20,54,94,.35)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(HOUSE.x,RINK.y); ctx.lineTo(HOUSE.x,RINK.y+RINK.h); ctx.stroke();
+  ctx.restore();
+
+  // Sheet labels
+  ctx.fillStyle = "rgba(20,54,94,.55)";
+  ctx.font = "700 13px 'Segoe UI',sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("HOG LINE", 300, RINK.y+20);
+  ctx.fillText("THE HOUSE", HOUSE.x, RINK.y+20);
+  ctx.fillText("HACK", LAUNCH.x, LAUNCH.y+42);
+}
+
+function drawStone(s, ghost){
+  const t = TEAM[s.team];
+  ctx.save();
+  if(ghost) ctx.globalAlpha = 0.92;
+  // Shadow
+  ctx.beginPath(); ctx.ellipse(s.x+4,s.y+7,STONE_R*0.98,STONE_R*0.72,0,0,Math.PI*2);
+  ctx.fillStyle = "rgba(15,45,80,.28)"; ctx.fill();
+  // Granite body
+  const g = ctx.createRadialGradient(s.x-6,s.y-7,3,s.x,s.y,STONE_R+2);
+  g.addColorStop(0,"#ffffff"); g.addColorStop(.45,"#d7e5f2"); g.addColorStop(.8,"#93a9bf"); g.addColorStop(1,"#5d748c");
+  ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R,0,Math.PI*2); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(30,55,85,.5)"; ctx.lineWidth = 1.2; ctx.stroke();
+  // Running band
+  ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R*0.82,0,Math.PI*2);
+  ctx.strokeStyle = "rgba(70,95,120,.55)"; ctx.lineWidth = 2.4; ctx.stroke();
+  // Coloured top + handle (rotates with spin)
+  const tg = ctx.createRadialGradient(s.x-4,s.y-5,2,s.x,s.y,STONE_R*0.66);
+  tg.addColorStop(0,t.light); tg.addColorStop(.55,t.main); tg.addColorStop(1,t.dark);
+  ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R*0.64,0,Math.PI*2); ctx.fillStyle = tg; ctx.fill();
+  ctx.translate(s.x,s.y); ctx.rotate(s.angle||0);
+  ctx.fillStyle = "#f5c451";
+  roundRect(-11,-3.4,22,6.8,3.4); ctx.fill();
+  ctx.fillStyle = "rgba(90,60,0,.55)"; roundRect(-11,1.2,22,2.2,1.1); ctx.fill();
+  ctx.restore();
+}
+
+function drawAim(){
+  if(state!=="aim" && state!=="charging") return;
+  // Simulate the preview path (friction + curl, no collisions)
+  let x=LAUNCH.x, y=LAUNCH.y;
+  const speed = 180 + Math.max(power,34)*3.4;
+  let vx=Math.cos(aimAngle)*speed, vy=Math.sin(aimAngle)*speed;
+  ctx.save();
+  for(let i=0;i<190;i++){
+    const sp = Math.hypot(vx,vy); if(sp<6) break;
+    const h = 1/30;
+    const dec = Math.min(sp, FRICTION*h);
+    vx -= vx/sp*dec; vy -= vy/sp*dec;
+    const curlAcc = spin*30*Math.min(1,260/Math.max(sp,60));
+    vx += (-vy/Math.max(sp,1))*curlAcc*h;
+    vy += ( vx/Math.max(sp,1))*curlAcc*h;
+    x += vx*h; y += vy*h;
+    if(i%3===0){
+      ctx.beginPath(); ctx.arc(x,y,3.4,0,Math.PI*2);
+      ctx.fillStyle = "rgba(20,70,130,"+(0.75-i/300)+")"; ctx.fill();
+    }
+    if(x>RINK.x+RINK.w) break;
+  }
+  // Resting-spot marker
+  ctx.beginPath(); ctx.arc(x,y,STONE_R*0.8,0,Math.PI*2);
+  ctx.strokeStyle = "rgba(230,57,80,.8)"; ctx.lineWidth = 2.4; ctx.setLineDash([5,4]); ctx.stroke();
+  ctx.restore();
+  drawStone({ x:LAUNCH.x, y:LAUNCH.y, team:"you", angle:spin*1.2 }, true);
+}
+
+function drawParticles(){
+  for(const p of particles){
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = "rgba(255,255,255,"+Math.min(.9,p.life*1.6)+")"; ctx.fill();
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  if(shake>0){ ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake); shake*=0.82; if(shake<.2)shake=0; }
+  drawRink();
+  drawAim();
+  for(const s of stones) if(s.active) drawStone(s,false);
+  drawParticles();
+  ctx.restore();
+}
+
+/* ---------- Input ---------- */
+function canvasPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height };
+}
+canvas.addEventListener("pointermove", e => {
+  mouse = canvasPos(e);
+  if(state==="aim" || state==="charging"){
+    aimAngle = Math.max(-0.34, Math.min(0.34, Math.atan2(mouse.y-LAUNCH.y, Math.max(mouse.x-LAUNCH.x,40))));
+  }
+});
+function startCharge(){
+  if(state!=="aim") return;
+  state = "charging"; power = 0; powerDir = 1;
+}
+function releaseThrow(){
+  if(state!=="charging") return;
+  throwStone("you", aimAngle, Math.max(power,3), spin);
+  power = 0;
+}
+canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); startCharge(); });
+canvas.addEventListener("pointerup", releaseThrow);
+canvas.addEventListener("pointercancel", releaseThrow);
+
+const keys = {};
+window.addEventListener("keydown", e => {
+  if(e.code==="Space"){ e.preventDefault(); if(!keys.Space) startCharge(); }
+  keys[e.code] = true;
+  if(e.code==="KeyA" || e.code==="KeyD"){
+    spin = Math.max(-1, Math.min(1, spin + (e.code==="KeyA"?-0.1:0.1)));
+    spinInput.value = Math.round(spin*100); spinLabel();
+  }
+});
+window.addEventListener("keyup", e => {
+  keys[e.code] = false;
+  if(e.code==="Space"){ e.preventDefault(); releaseThrow(); }
+});
+function setSweep(on){
+  sweeping = on;
+  sweepBtn.classList.toggle("sweeping", on);
+}
+sweepBtn.addEventListener("pointerdown", e => { e.preventDefault(); setSweep(true); });
+window.addEventListener("pointerup", () => setSweep(false));
+
+/* ---------- Main loop ---------- */
+function frame(now){
+  const dt = Math.min(0.033, (now-lastTime)/1000);
+  lastTime = now;
+
+  if(state==="charging"){
+    power += powerDir * dt * 78;
+    if(power>=100){ power=100; powerDir=-1; }
+    if(power<=0){ power=0; powerDir=1; }
+  }
+  powerFill.style.width = power+"%";
+  powerOut.textContent = Math.round(power)+"%";
+
+  setSweep(!!keys.KeyS || !!keys.__btn);
+
+  if(state==="aiwait"){
+    aiTimer -= dt;
+    if(aiTimer<=0) aiThrow();
+  }
+  if(state==="sliding"){
+    stepPhysics(dt);
+    if(allStopped()) nextTurn();
+  }
+  stepParticles(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+sweepBtn.addEventListener("pointerdown", ()=>{ keys.__btn = true; });
+window.addEventListener("pointerup", ()=>{ keys.__btn = false; });
+
+spinLabel();
+newMatch();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
